@@ -263,7 +263,7 @@
             <div class="glass-card project-card" onclick="openModal('modal-cardioshift')">
                 <div class="mb-4">
                     <h3 class="font-bold text-sm text-[#dba58f] uppercase tracking-wider mb-2">CardioShift · Health Risk Prediction</h3>
-                    <p class="text-xs text-gray-600 leading-relaxed">Tested heart disease classifiers across four hospitals and measured how removing seven predictors affected performance on the same patients.</p>
+                    <p class="text-xs text-gray-600 leading-relaxed">Trained seven heart disease classifiers on UCI and tested how well they transferred to Framingham. An interactive chart shows how changing the decision threshold affects missed cases and false alarms.</p>
                 </div>
                 <div class="flex flex-wrap gap-1.5 mb-6">
                     <span class="project-tag">Completed</span><span class="project-tag">Distribution Shift</span><span class="project-tag">Python</span><span class="project-tag">scikit-learn</span>
@@ -466,13 +466,13 @@
             tags: ['Completed', 'Distribution Shift', 'Python', 'scikit-learn'],
             github: 'https://github.com/JudyAbuquta/CS4082_health-prediction-distribution-shift',
             live: 'https://judyabuquta.github.io/CS4082_health-prediction-distribution-shift/',
-            what: 'A four-person CS4082 project at Effat University. The revised study tests whether heart disease classifiers trained on three hospitals generalize to a fourth.',
+            what: 'Can a model trained on one patient population generalize to another? This four-person CS4082 project compares UCI Heart Disease with the Framingham Heart Study.',
             how: [
-                { label: 'Hospital holdouts', desc: 'Each of four UCI centers serves as the test site once. The same 11 predictors and diagnosis are used throughout.' },
-                { label: 'Feature comparison', desc: 'The models see the same patients with either 11 predictors or only the four available in both datasets.' },
-                { label: 'Exploratory transfer', desc: 'A separate analysis compares training strategies for the Framingham ten-year outcome and examines how decision thresholds affect F1.' }
+                { label: 'Distribution shift', desc: 'Compared feature distributions and positive rates, then tested seven classifiers on the same Framingham patients.' },
+                { label: 'Five strategies', desc: 'Compared hyperparameter tuning, class weighting, SMOTE-NC, decision thresholds and pooled training.' },
+                { label: 'External check', desc: 'Tested a separate angiography cohort to explore transfer when the outcome is closer to the UCI diagnosis.' }
             ],
-            highlight: 'Even on the same UCI validation patients, reducing the predictors from 11 to four lowered mean logistic regression ROC-AUC from 0.907 to 0.784 across three splits.'
+            highlight: 'The pooled model missed many positive cases at the default cutoff. The interactive study shows how lowering that cutoff changes recall and false alarms without changing how the model ranks patients.'
         },
         'modal-1': {
             title: 'Edge-Native Agentic NLP for Traffic Coordination',
