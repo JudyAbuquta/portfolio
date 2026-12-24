@@ -214,7 +214,7 @@
     <!-- Currently Working On -->
     <section id="currently">
         <h2 class="section-title">In Progress</h2>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
 
             <!-- BickerBench -->
             <div class="glass-card currently-card project-card" onclick="openModal('modal-bickerbench')" style="cursor:pointer; position:relative;">
@@ -251,22 +251,6 @@
                 </div>
             </div>
 
-            <!-- ML Health Risk -->
-            <div class="glass-card currently-card">
-                <div class="currently-pulse-row">
-                    <span class="currently-pulse" style="background:#b0b8bc; box-shadow:none; animation:none;"></span>
-                    <span class="currently-status" style="color:#9aa5a8;">On Hold</span>
-                </div>
-                <h3 class="currently-title">ML Health Risk Analysis</h3>
-                <p class="currently-desc">Building ML models for clinical risk prediction that remain reliable under distribution shift — detecting when patient data drifts from training conditions before predictions become unsafe.</p>
-                <div class="flex flex-wrap gap-1.5 mt-auto pt-4">
-                    <span class="project-tag">ML</span>
-                    <span class="project-tag">Distribution Shift</span>
-                    <span class="project-tag">Healthcare</span>
-                    <span class="project-tag">Python</span>
-                </div>
-            </div>
-
         </div>
     </section>
 
@@ -274,6 +258,25 @@
     <section id="projects">
         <h2 class="section-title">Projects</h2>
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+
+            <!-- CardioShift -->
+            <div class="glass-card project-card" onclick="openModal('modal-cardioshift')">
+                <div class="mb-4">
+                    <h3 class="font-bold text-sm text-[#dba58f] uppercase tracking-wider mb-2">CardioShift · Health Risk Prediction</h3>
+                    <p class="text-xs text-gray-600 leading-relaxed">Tested heart disease classifiers across four hospitals and measured how removing seven predictors affected performance on the same patients.</p>
+                </div>
+                <div class="flex flex-wrap gap-1.5 mb-6">
+                    <span class="project-tag">Completed</span><span class="project-tag">Distribution Shift</span><span class="project-tag">Python</span><span class="project-tag">scikit-learn</span>
+                </div>
+                <div class="project-card-footer">
+                    <button class="btn-overview">Quick Overview</button>
+                    <a href="https://judyabuquta.github.io/CS4082_health-prediction-distribution-shift/" class="btn-action" onclick="event.stopPropagation()">View study ↗</a>
+                    <a href="https://github.com/JudyAbuquta/CS4082_health-prediction-distribution-shift" class="btn-action btn-github" onclick="event.stopPropagation()">
+                        <svg viewBox="0 0 24 24"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.041-1.416-4.041-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
+                        GitHub
+                    </a>
+                </div>
+            </div>
 
             <!-- Project 1 -->
             <div class="glass-card project-card" onclick="openModal('modal-1')">
@@ -458,6 +461,19 @@
 
     <script>
     const projectData = {
+        'modal-cardioshift': {
+            title: 'CardioShift · Health Risk Prediction',
+            tags: ['Completed', 'Distribution Shift', 'Python', 'scikit-learn'],
+            github: 'https://github.com/JudyAbuquta/CS4082_health-prediction-distribution-shift',
+            live: 'https://judyabuquta.github.io/CS4082_health-prediction-distribution-shift/',
+            what: 'A four-person CS4082 project at Effat University. The revised study tests whether heart disease classifiers trained on three hospitals generalize to a fourth.',
+            how: [
+                { label: 'Hospital holdouts', desc: 'Each of four UCI centers serves as the test site once. The same 11 predictors and diagnosis are used throughout.' },
+                { label: 'Feature comparison', desc: 'The models see the same patients with either 11 predictors or only the four available in both datasets.' },
+                { label: 'Exploratory transfer', desc: 'A separate analysis compares training strategies for the Framingham ten-year outcome and examines how decision thresholds affect F1.' }
+            ],
+            highlight: 'Even on the same UCI validation patients, reducing the predictors from 11 to four lowered mean logistic regression ROC-AUC from 0.907 to 0.784 across three splits.'
+        },
         'modal-1': {
             title: 'Edge-Native Agentic NLP for Traffic Coordination',
             tags: ['NLP', 'Multi-Agent', 'RAG', 'Knowledge Graph', 'LLM', 'Edge Computing'],
@@ -585,7 +601,7 @@
                 <span class="modal-how-label">${h.label}</span>
                 <p class="modal-how-desc">${h.desc}</p>
             </div>`).join('');
-        const liveBtn = data.live ? `<a href="${data.live}" target="_blank" class="btn-action" style="flex:1">↗ Live Demo</a>` : '';
+        const liveBtn = data.live ? `<a href="${data.live}" target="_blank" class="btn-action" style="flex:1">↗ ${id === 'modal-cardioshift' ? 'View study' : 'Live Demo'}</a>` : '';
         const githubBtn = data.github ? `<a href="${data.github}" target="_blank" class="btn-action" style="flex:1">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.041-1.416-4.041-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
                     View on GitHub
