@@ -1024,28 +1024,27 @@
             0,
           );
     if (lastSection !== idx) {
-      nav.forEach((btn, j) =>
-        j === idx
-          ? btn.setAttribute("aria-current", "location")
-          : btn.removeAttribute("aria-current"),
-      );
+      for (const links of [nav, menu.children]) {
+        for (const link of links) {
+          if (link.hash === nav[idx].hash) link.setAttribute("aria-current", "location");
+          else link.removeAttribute("aria-current");
+        }
+      }
       lastSection = idx;
-      const active = nav[idx].offsetWidth ? nav[idx] : menuBtn;
-      tracker.style.transform =
-        "translateX(" +
-        (active.offsetLeft + active.offsetWidth / 2 - 2.5) +
-        "px)";
+      const directLink = idx === 0 || idx === nav.length - 1;
+      const label = directLink ? "Sections" : nav[idx].textContent;
+      menuBtn.querySelector("span").textContent = label;
+      menuBtn.setAttribute("aria-label", directLink ? "All sections" : label + " · All sections");
+      menuBtn.classList.toggle("current", !directLink);
     }
     startNet();
   }
   // Native anchors keep section links shareable and support browser history.
   const menu = q(".menu"),
-    menuBtn = q(".indexbtn"),
-    tracker = q(".tracker");
+    menuBtn = q(".indexbtn");
   function toggleMenu(open) {
     menu.hidden = !open;
     menuBtn.setAttribute("aria-expanded", String(open));
-    menuBtn.textContent = open ? "×" : "☰";
   }
   nav.forEach((a) => {
     const copy = a.cloneNode(true);
@@ -1053,6 +1052,9 @@
     menu.append(copy);
   });
   menuBtn.onclick = () => toggleMenu(menu.hidden);
+  root.querySelector(".links").addEventListener("focusout", (event) => {
+    if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) toggleMenu(false);
+  });
   root.addEventListener("click", (e) => {
     if (!menu.hidden && !menuBtn.contains(e.target)) toggleMenu(false);
   });
