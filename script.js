@@ -282,7 +282,8 @@
     sky = q(".sky"),
     canvas = q("#ja-nets"),
     ctx = canvas.getContext("2d"),
-    svg = q("#ja-path");
+    svg = q("#ja-path .trail"),
+    glint = q(".glint-tip");
   const nav = all(".links > a[data-to]"),
     parts = all("[data-part]"),
     nodes = [];
@@ -312,8 +313,7 @@
     origin,
     records = [],
     points = [],
-    path,
-    glint,
+    activeStage = 0,
     markers = [],
     stages = [],
     lastSection = -1;
@@ -557,14 +557,14 @@
     () => {
       lastScroll = performance.now();
       pointer = null;
-      if (!openHint || Math.abs(view.scrollTop - initialScroll) > 1) hideHint();
+      if (pending || (openHint && Math.abs(view.scrollTop - initialScroll) > 1)) hideHint();
     },
     { passive: true },
   );
   let motionClock = 0,
     prevPaint = 0;
   function network() {
-    const d = Math.min(devicePixelRatio || 1, 2);
+    const d = Math.min(devicePixelRatio || 1, 1.5);
     canvas.width = w * d;
     canvas.height = h * d;
     ctx.setTransform(d, 0, 0, d, 0, 0);
@@ -603,7 +603,7 @@
     });
     for (
       let i = 0;
-      i < 300 && points.length < Math.min(165, 24 + (w * h) / 6400);
+      i < 300 && points.length < Math.min(135, 24 + (w * h) / 7500);
       i++
     ) {
       const x = rnd() * w,
@@ -730,7 +730,9 @@
         !root.isConnected
       )
         return;
-      if (t - drawn >= 15) {
+      // Leave the frame budget for scrolling. Resume full speed for pointer input.
+      const interval = pointer ? 15 : 1000 / 30 - 1;
+      if (performance.now() - lastScroll > 100 && t - drawn >= interval) {
         paintNet(t);
         drawn = t;
       }
@@ -752,7 +754,8 @@
     else cancelPending();
   }).observe(sky);
   function build() {
-    hideHint();
+    const resizeNetwork =
+      w !== page.clientWidth || h !== sky.clientHeight || !points.length;
     w = page.clientWidth;
     h = sky.clientHeight;
     H = page.clientHeight;
@@ -769,7 +772,10 @@
         label: nav[i].textContent,
       };
     });
-    network();
+    if (resizeNetwork) {
+      hideHint();
+      network();
+    }
     svg.replaceChildren();
     markers = [];
     const defs = make(svg, "defs"),
@@ -802,19 +808,27 @@
         "stroke-width": 1.4,
         fill: "none",
       });
-    path = make(svg, "path", {
-      stroke: ink,
-      "stroke-linecap": "round",
-      "stroke-linejoin": "round",
-      "stroke-width": opts.weight,
-      fill: "none",
-    });
+    // Each curve has its own stroke so scrolling updates only the active segment.
     let d = "M " + origin.x + " " + origin.y;
+    let start = d;
     stages = [{ y: origin.y, len: 0 }];
+    activeStage = 0;
     const add = (s, y) => {
       d += " " + s;
-      path.setAttribute("d", d);
-      stages.push({ y, len: path.getTotalLength() });
+      const segment = make(svg, "path", {
+        d: start + " " + s,
+        stroke: ink,
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round",
+        "stroke-width": opts.weight,
+        fill: "none",
+        "stroke-dasharray": "0 100000",
+      });
+      const length = segment.getTotalLength();
+      const len = stages.at(-1).len + length;
+      const end = segment.getPointAtLength(length);
+      start = "M " + end.x + " " + end.y;
+      stages.push({ y, len, segment, length });
     };
     const curve = (...v) => "C " + v.join(" ");
     const left = w * 0.072,
@@ -957,18 +971,12 @@
     // Keep the tip in view as the first and last sections enter the viewport.
     const travel = stages.at(-1).y - origin.y;
     for (const s of stages) s.at = (limit * (s.y - origin.y)) / travel;
-    glint = make(svg, "g", { "pointer-events": "none" });
-    make(glint, "path", {
-      class: "glint",
-      fill: "currentColor",
-      d: "M0 -8.9 C.68 -2.4 1.12 -1.06 6.5 0 C1.14 .88 .66 2.44 0 8.9 C-.66 2.44 -1.14 .88 -6.5 0 C-1.12 -1.06 -.68 -2.4 0 -8.9Z",
-    });
     lastSection = -1;
     drawMap();
     render();
   }
   function render() {
-    if (!path || stages.length < 2) return;
+    if (stages.length < 2) return;
     const scroll = clamp(view.scrollTop, 0, limit),
       f = scroll / limit;
     let i = 1;
@@ -977,14 +985,21 @@
       b = stages[i],
       k = clamp((scroll - a.at) / (b.at - a.at)),
       len = a.len + (b.len - a.len) * k;
-    path.style.strokeDasharray = len + " " + (stages.at(-1).len + 10);
-    const pos = path.getPointAtLength(len);
+    if (i !== activeStage) {
+      for (let j = 1; j < stages.length; j++) {
+        if (j === i) continue;
+        const segment = stages[j].segment;
+        segment.style.strokeDasharray = j < i ? "none" : "0 100000";
+      }
+      activeStage = i;
+    }
+    const distance = k * b.length;
+    const pos = b.segment.getPointAtLength(distance);
+    b.segment.style.strokeDasharray = distance + " " + (b.length + 1);
     const tilt = reduce.matches ? 0 : 8 * Math.sin(len / 95);
-    glint.setAttribute(
-      "transform",
-      "translate(" + pos.x + " " + pos.y + ") rotate(" + tilt + ")",
-    );
-    glint.setAttribute("opacity", clamp((stages.at(-1).len - len) / 26));
+    glint.style.transform =
+      "translate3d(" + pos.x + "px," + pos.y + "px,0) rotate(" + tilt + "deg)";
+    glint.style.opacity = clamp((stages.at(-1).len - len) / 26);
     const blue =
       clamp((pos.y - records[2].y) / 160) *
         clamp((records[3].end - pos.y) / 160) +
@@ -993,9 +1008,13 @@
       "color-mix(in srgb,#be7254 " +
       Math.round(100 - 100 * blue) +
       "%,#58808d)";
-    markers.forEach((m) =>
-      m.fill.setAttribute("opacity", clamp((len - m.len + 5) / 10)),
-    );
+    for (const marker of markers) {
+      const opacity = clamp((len - marker.len + 5) / 10);
+      if (marker.opacity !== opacity) {
+        marker.fill.setAttribute("opacity", opacity);
+        marker.opacity = opacity;
+      }
+    }
 
     const idx =
       f > 0.985
@@ -1043,8 +1062,18 @@
       menuBtn.focus();
     }
   });
-  window.addEventListener("scroll", render, { passive: true });
-  reduce.addEventListener("change", build);
+  let scrollFrame = 0;
+  window.addEventListener("scroll", () => {
+    if (scrollFrame) return;
+    scrollFrame = requestAnimationFrame(() => {
+      scrollFrame = 0;
+      render();
+    });
+  }, { passive: true });
+  reduce.addEventListener("change", () => {
+    network();
+    render();
+  });
   // One accessible dialog serves the cards and the Skills constellation.
   const modal = q("#overview"),
     content = modal.querySelector("article");
@@ -1381,8 +1410,16 @@
   }
   showSkill(0, false);
   build();
-  const ro = new ResizeObserver(build);
+  let layoutFrame = 0;
+  function scheduleLayout() {
+    if (layoutFrame) return;
+    layoutFrame = requestAnimationFrame(() => {
+      layoutFrame = 0;
+      build();
+    });
+  }
+  const ro = new ResizeObserver(scheduleLayout);
   ro.observe(page);
-  window.addEventListener("resize", build);
-  document.fonts.ready.then(build);
+  window.addEventListener("resize", scheduleLayout);
+  document.fonts.ready.then(scheduleLayout);
 })();

@@ -72,6 +72,25 @@
 #ja-path {
   z-index: -1;
 }
+#ja-path .trail {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#ja-path .glint-tip {
+  position: absolute;
+  top: -10px;
+  left: -10px;
+  width: 20px;
+  height: 20px;
+  will-change: transform;
+}
+#ja-page .age {
+  white-space: nowrap;
+  color: #597680;
+  font-size: 0.9em;
+}
 #ja-nets {
   z-index: -2;
 }
@@ -489,6 +508,8 @@
   --nav-bg: #ffffffed;
 }
 #ja-scrollpage {
+  max-width: 1440px;
+  margin-inline: auto;
   overflow: clip;
   background: none;
 }
@@ -1245,10 +1266,12 @@ html {
 }
 body {
   margin: 0;
-  background: linear-gradient(#eaf0f3, #f7f7f7 55%, #f5ebe6) fixed;
+  background: #eaf0f3;
+  background-image: repeating-linear-gradient(
+    to bottom, #eaf0f3, #f7f7f7 620px, #f5ebe6 1150px, #f7f7f7 1700px, #eaf0f3 2300px
+  );
 }
 #ja-page {
-  max-width: 1440px;
   margin: auto;
   background: transparent;
 }
@@ -1260,7 +1283,7 @@ body {
   position: sticky;
   top: 0;
   height: 58px;
-  padding-inline: 4%;
+  padding-inline: max(4%, (100% - 1320px) / 2);
   background: #fffefa;
 }
 #ja-page .links a {

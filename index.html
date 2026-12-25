@@ -15,8 +15,8 @@
       href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@300;400;500;600;700;800&amp;family=Caveat:wght@500;600&amp;family=Cinzel+Decorative:wght@700&amp;display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="style.css" />
-    <script src="script.js" defer></script>
+    <link rel="stylesheet" href="style.css?v=2" />
+    <script src="script.js?v=2" defer></script>
   </head>
   <body id="ja-starlight">
     <div id="ja-page">
@@ -44,7 +44,12 @@
       </nav>
 
       <main id="ja-scrollpage">
-        <svg aria-hidden="true" id="ja-path"></svg>
+        <div id="ja-path" aria-hidden="true">
+          <svg class="trail"></svg>
+          <svg class="glint-tip" viewBox="-10 -10 20 20">
+            <path class="glint" fill="currentColor" d="M0 -8.9 C.68 -2.4 1.12 -1.06 6.5 0 C1.14 .88 .66 2.44 0 8.9 C-.66 2.44 -1.14 .88 -6.5 0 C-1.12 -1.06 -.68 -2.4 0 -8.9Z" />
+          </svg>
+        </div>
         <section class="sky" data-part="home" id="hero">
           <canvas aria-hidden="true" id="ja-nets"></canvas>
           <div class="identity">
@@ -87,7 +92,7 @@
             <div class="paper facts">
               <p><b>Location</b>Jeddah, KSA</p>
               <p>
-                <b>Birthdate</b>21/03/2007 <span class="age" data-age=""></span>
+                <b>Birthdate</b>21/03/2007 <span class="age">(<span data-age></span>)</span>
               </p>
               <p><b>Nationality</b>Palestinian</p>
               <p><b>Degree</b>BSc Computer Science</p>
