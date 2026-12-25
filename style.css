@@ -354,26 +354,56 @@
 }
 #ja-page .project .project-links {
   display: flex;
-  align-items: center;
-  gap: 12px;
+  flex-direction: column;
+  width: 100%;
+  gap: 8px;
   margin-top: auto;
-  flex-wrap: wrap;
 }
-#ja-page .project :is(a, button),
+#ja-page .project-links > :is(button, a),
+#ja-page .overview,
+#overview .actions a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid #a9c2cf;
+  border-radius: 50px;
+  color: #53747d;
+  background: transparent;
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+}
+#ja-page .project-links button,
+#ja-page .overview {
+  width: 100%;
+  border-color: var(--peach);
+  color: #a35e45;
+}
+#ja-page .project-links a:is(:hover, :focus-visible),
+#overview .actions a:is(:hover, :focus-visible) {
+  background: #597680;
+  border-color: #597680;
+  color: white;
+}
+#ja-page .project-links button:is(:hover, :focus-visible),
+#ja-page .overview:is(:hover, :focus-visible) {
+  background: #b36d52;
+  border-color: #b36d52;
+  color: white;
+}
+#ja-page .project-links svg {
+  fill: currentColor;
+}
 #ja-page .more {
   color: var(--sub);
-  font:
-    700 11px/1.35 "Bricolage Grotesque",
-    sans-serif;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  text-decoration-color: #ae9192aa;
-  letter-spacing: 0.02em;
-}
-#ja-page .project :is(a, button):hover {
-  text-decoration-color: currentColor;
-}
-#ja-page .more {
+  font: 700 11px/1.35 "Bricolage Grotesque", sans-serif;
   display: block;
   margin: 22px auto 0;
   border: 1px solid currentColor;
@@ -426,9 +456,6 @@
   #ja-page .section[data-part="certifications"] h2 {
     font-size: clamp(19px, 5.8cqw, 28px);
   }
-}
-#ja-page .project :is(a, button) {
-  white-space: nowrap;
 }
 #ja-page .skillmap .star-key span {
   display: block;
@@ -1329,19 +1356,8 @@ body {
 #ja-page .paper h3 {
   overflow-wrap: anywhere;
 }
-#ja-page .project-links {
-  padding-top: 6px;
-}
-#ja-page .project :is(a, button),
-#ja-page .overview {
-  font-size: 13px;
-  color: #47616b;
-  min-height: 36px;
-}
 #ja-page .overview {
   margin-top: 16px;
-  text-decoration: underline;
-  text-underline-offset: 4px;
 }
 #ja-page .group a small {
   grid-column: 1;
@@ -1412,13 +1428,12 @@ body {
 }
 #overview .actions {
   display: flex;
-  gap: 20px;
+  gap: 8px;
   flex-wrap: wrap;
   margin-top: 22px;
 }
-#overview a {
-  color: #486775;
-  font-weight: 600;
+#overview .actions a {
+  flex: 1 1 185px;
 }
 html:has(dialog[open]) {
   overflow: hidden;
@@ -1497,10 +1512,6 @@ html:has(dialog[open]) {
   }
 }
 
-#ja-page .project-links a {
-  display: inline-flex;
-  align-items: center;
-}
 #ja-page .links a:focus-visible {
   outline: 2px solid #608690;
   outline-offset: 2px;
