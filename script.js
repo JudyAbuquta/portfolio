@@ -855,44 +855,54 @@
       markers.push({ len: stages.at(-1).len, fill });
     };
 
-    // Let the two sweeps cross naturally, with a slight lean at the crown.
+    // A rounded loop with an open crossing. The horizontal sweep changes
+    // with the available width while the loop stays inside the section gap.
     function crossTo(target, end) {
-      const startX = knot.x;
+      const direction = Math.sign(target - knot.x);
       const gap = end - knot.y;
-      const dir = Math.sign(target - startX);
-      const cx = startX + (target - startX) * 0.51;
-      const cy = knot.y + gap * 0.66;
-      const rx = Math.min(w * 0.078, gap * 0.35, 60) * dir;
-      const ry = Math.min(42, gap * 0.27);
-      const reach = Math.min(w * 0.09, gap * 0.85) * dir;
-      const lift = Math.min(ry, w * 0.05);
-      add([
-        bend(startX + reach, cy - lift * 0.78, reach * 0.66, ry * 0.45),
-        bend(cx - rx * 1.5, cy, rx * 1.28, -ry * 0.26),
-        bend(cx + rx * 0.85, cy - ry * 1.22, rx * 0.075, -ry * 0.51),
-        bend(cx + rx * 0.21, cy - ry * 1.95, -rx * 0.37, -ry * 0.05),
-        bend(cx - rx * 0.51, cy - ry * 1.22, -rx * 0.07, ry * 0.49),
-        bend(cx + rx * 1.5, cy, rx * 1.09, ry * 0.2),
-        bend(target - reach, cy - lift * 0.33, reach * 0.66, ry * 0.12),
-        bend(target, end, 0, 32),
-      ].join(" "), end);
+      const cx = (knot.x + target) / 2;
+      const cy = knot.y + gap * 0.55;
+      const rx = Math.min(42, w * 0.065) * direction;
+      const ry = Math.min(31, gap * 0.21);
+      const sweep = rx * 0.75;
+      const corner = Math.min(72, gap * 0.35, w * 0.095) * direction;
+      const startX = knot.x;
+      const approach = bend(
+        startX + corner, cy - ry * 0.32, corner * 0.65, ry * 0.26,
+      );
+      const entry = bend(cx - rx * 1.8, cy + ry * 0.55, sweep, -ry * 0.1);
+      const crossing = bend(cx, cy, rx * 0.56, -ry * 0.48);
+      const loop = [
+        bend(cx + rx, cy - ry, 0, -ry * 0.58),
+        bend(cx, cy - 2 * ry, -rx * 0.56, 0),
+        bend(cx - rx, cy - ry, 0, ry * 0.58),
+        bend(cx, cy, rx * 0.56, ry * 0.48),
+      ];
+      const exit = bend(cx + rx * 1.8, cy + ry * 0.55, sweep, -ry * 0.1);
+      const departure = bend(
+        target - corner, cy + ry * 0.18, corner * 0.65, ry * 0.13,
+      );
+      const finish = bend(target, end, 0, 32);
+      add([approach, entry, crossing, ...loop, exit, departure, finish].join(" "), end);
     }
 
-    // Carry the same slant through the sideways loops beside Education.
+    // Return to the same margin with a wider, sideways loop.
     function returnToLeft(end) {
       const gap = end - knot.y;
-      const reach = Math.min(w * 0.32, 210);
-      const height = gap * 0.38;
+      const cy = knot.y + gap * 0.48;
+      const cx = left + Math.min(w * 0.12, 118);
+      const radius = Math.min(w * 0.12, 94);
+      const height = Math.min(31, gap * 0.21);
       add([
-        bend(left + reach * 0.47, knot.y + gap * 0.55, reach * 0.3, height * 0.55),
-        bend(left + reach, end - gap * 0.525, -reach * 0.03, -height * 0.55),
-        bend(left + reach * 0.45, end - gap * 0.49, -reach * 0.27, height * 0.49),
+        bend(cx, cy, radius * 0.35, height * 0.54),
+        bend(cx + radius * 0.55, cy + height, radius * 0.32, 0),
+        bend(cx + radius, cy, 0, -height * 0.56),
+        bend(cx + radius * 0.55, cy - height, -radius * 0.32, 0),
+        bend(cx, cy, -radius * 0.35, height * 0.54),
         bend(left, end, 0, 32),
       ].join(" "), end);
     }
 
-    // Start turning before the card ends, while still in the margin.
-    const lean = Math.min(w * 0.012, 14);
     const about = records[1];
     const education = records[2];
     crossTo(left, about.y);
@@ -901,7 +911,7 @@
     const aboutDrift = Math.min(w * 0.03, 35);
     add([
       bend(left - aboutDrift, about.y + aboutSpan * 0.55, 0, aboutSpan * 0.17),
-      bend(left, about.end, lean, 34),
+      bend(left, about.end, 0, 32),
     ].join(" "), about.end);
     returnToLeft(education.y);
     ring(left, education.y, opts.peach);
@@ -911,7 +921,7 @@
       add(bend(ex, y, 0, 32), y);
       ring(ex, y, i ? opts.blue : opts.peach, 5.1);
     }
-    add(bend(left, education.end, lean, 34), education.end);
+    add(bend(left, education.end, 0, 32), education.end);
     returnToLeft(records[3].y);
     ring(left, records[3].y, opts.blue);
     let side = left;
@@ -919,15 +929,14 @@
       const curr = records[i];
       const next = records[i + 1];
       const direction = side === left ? -1 : 1;
-      const crosses = i === 3 || i === 7;
       const span = curr.end - curr.y;
       const drift = Math.min(w * 0.033, 38) * direction;
       add([
         bend(side + drift, curr.y + span * 0.45, 0, span * 0.15),
-        bend(side, curr.end, crosses ? -direction * lean : 0, 34),
+        bend(side, curr.end, 0, 32),
       ].join(" "), curr.end);
       if (!next) break;
-      if (crosses) {
+      if (i === 3 || i === 7) {
         side = side === left ? right : left;
         crossTo(side, next.y);
       } else {
