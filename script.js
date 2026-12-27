@@ -702,7 +702,13 @@
     const start = points[2];
     ctx.beginPath();
     ctx.moveTo(start.u, start.v);
-    ctx.quadraticCurveTo(start.u + 12, start.v + 15, origin.x, origin.y);
+    // Meet the first section of the trail vertically as the hero dot drifts.
+    const handle = (origin.y - start.v) / 3;
+    ctx.bezierCurveTo(
+      start.u, start.v + handle,
+      origin.x, origin.y - handle,
+      origin.x, origin.y,
+    );
     ctx.setLineDash([3, 5]);
     ctx.strokeStyle = opts.peach;
     ctx.globalAlpha = 0.28;
@@ -813,6 +819,7 @@
     let start = d;
     stages = [{ y: origin.y, len: 0 }];
     activeStage = 0;
+    let knot = { x: origin.x, y: origin.y, dx: 0, dy: 31 };
     const add = (s, y) => {
       d += " " + s;
       const segment = make(svg, "path", {
@@ -826,147 +833,123 @@
       });
       const length = segment.getTotalLength();
       const len = stages.at(-1).len + length;
-      const end = segment.getPointAtLength(length);
-      start = "M " + end.x + " " + end.y;
+      start = "M " + knot.x + " " + knot.y;
       stages.push({ y, len, segment, length });
     };
-    const curve = (...v) => "C " + v.join(" ");
-    const left = w * 0.072,
-      right = w * 0.948;
+    // A knot stores the outgoing handle. Reflect it for the incoming handle
+    // so the two curves share a tangent, even across separate scroll stages.
+    function bend(x, y, dx, dy) {
+      const curve = "C " + [
+        knot.x + knot.dx, knot.y + knot.dy,
+        x - dx, y - dy, x, y,
+      ].join(" ");
+      knot = { x, y, dx, dy };
+      return curve;
+    }
+    const left = w * 0.072;
+    const right = w * 0.948;
     const ring = (x, y, c, r = 4) => {
       const g = make(svg, "g", { transform: "translate(" + x + " " + y + ")" });
       make(g, "circle", { r, fill: "#fffaf7", stroke: c, "stroke-width": 1.6 });
       const fill = make(g, "circle", { r: r * 0.54, fill: c });
       markers.push({ len: stages.at(-1).len, fill });
     };
-    const y1 = records[1].y,
-      mid = (origin.y + y1) * 0.5;
-    add(
-      curve(w * 0.81, origin.y + 27, w * 0.75, mid - 6, w * 0.65, mid + 1) +
-        " " +
-        curve(w * 0.5, mid + 18, w * 0.39, mid + 13, w * 0.43, mid - 4) +
-        " " +
-        curve(w * 0.47, mid - 21, w * 0.51, mid + 24, w * 0.36, mid + 29) +
-        " " +
-        curve(w * 0.22, mid + 36, left, y1 - 36, left, y1),
-      y1,
-    );
-    ring(left, y1, opts.peach);
-    const a = records[1],
-      ed = records[2];
-    add(
-      curve(w * 0.088, y1 + 60, w * 0.024, a.end - 48, w * 0.052, a.end),
-      a.end,
-    );
-    add(
-      curve(w * 0.09, a.end + 62, w * 0.27, a.end + 28, w * 0.2, a.end + 12) +
-        " " +
-        curve(w * 0.135, a.end - 1, w * 0.045, a.end + 40, left, ed.y),
-      ed.y,
-    );
-    const schools = all(".education .paper").map((el) => {
-      const p = position(el);
-      return p.t + 30;
-    });
-    const ex = parts[2].offsetLeft;
-    add(
-      curve(left, ed.y + 36, ex, schools[0] - 32, ex, schools[0]),
-      schools[0],
-    );
-    ring(ex, schools[0], opts.peach, 5.1);
-    add(
-      curve(ex, schools[0] + 53, w * 0.017, schools[1] - 53, ex, schools[1]),
-      schools[1],
-    );
-    ring(ex, schools[1], opts.blue, 5.1);
-    add(
-      curve(ex, schools[1] + 38, w * 0.029, ed.end - 40, left, ed.end),
-      ed.end,
-    );
-    const loop = (x, y, end) => {
-      const f = Math.min(w * 0.038, 25),
-        cx = w * 0.43,
-        cy = y + (end - y) * 0.43;
-      add(
-        curve(x + 12, y + 48, cx + f * 2.1, cy - 27, cx + f * 0.74, cy + 11) +
-          " " +
-          curve(
-            cx - f * 0.36,
-            cy + 39,
-            cx - f * 1.5,
-            cy - 18,
-            cx + f * 0.86,
-            cy - 8,
-          ) +
-          " " +
-          curve(w * 0.81, cy + 18, x, end - 59, x, end),
-        end,
+
+    // A rounded loop with an open crossing. The horizontal sweep changes
+    // with the available width while the loop stays inside the section gap.
+    function crossTo(target, end) {
+      const direction = Math.sign(target - knot.x);
+      const gap = end - knot.y;
+      const cx = (knot.x + target) / 2;
+      const cy = knot.y + gap * 0.55;
+      const rx = Math.min(42, w * 0.065) * direction;
+      const ry = Math.min(31, gap * 0.21);
+      const sweep = rx * 0.75;
+      const corner = Math.min(72, gap * 0.35, w * 0.095) * direction;
+      const startX = knot.x;
+      const approach = bend(
+        startX + corner, cy - ry * 0.32, corner * 0.65, ry * 0.26,
       );
-    };
-    loop(left, ed.end, records[3].y);
+      const entry = bend(cx - rx * 1.8, cy + ry * 0.55, sweep, -ry * 0.1);
+      const crossing = bend(cx, cy, rx * 0.56, -ry * 0.48);
+      const loop = [
+        bend(cx + rx, cy - ry, 0, -ry * 0.58),
+        bend(cx, cy - 2 * ry, -rx * 0.56, 0),
+        bend(cx - rx, cy - ry, 0, ry * 0.58),
+        bend(cx, cy, rx * 0.56, ry * 0.48),
+      ];
+      const exit = bend(cx + rx * 1.8, cy + ry * 0.55, sweep, -ry * 0.1);
+      const departure = bend(
+        target - corner, cy + ry * 0.18, corner * 0.65, ry * 0.13,
+      );
+      const finish = bend(target, end, 0, 32);
+      add([approach, entry, crossing, ...loop, exit, departure, finish].join(" "), end);
+    }
+
+    // Return to the same margin with a wider, sideways loop.
+    function returnToLeft(end) {
+      const gap = end - knot.y;
+      const cy = knot.y + gap * 0.48;
+      const cx = left + Math.min(w * 0.12, 118);
+      const radius = Math.min(w * 0.12, 94);
+      const height = Math.min(31, gap * 0.21);
+      add([
+        bend(cx, cy, radius * 0.35, height * 0.54),
+        bend(cx + radius * 0.55, cy + height, radius * 0.32, 0),
+        bend(cx + radius, cy, 0, -height * 0.56),
+        bend(cx + radius * 0.55, cy - height, -radius * 0.32, 0),
+        bend(cx, cy, -radius * 0.35, height * 0.54),
+        bend(left, end, 0, 32),
+      ].join(" "), end);
+    }
+
+    const about = records[1];
+    const education = records[2];
+    crossTo(left, about.y);
+    ring(left, about.y, opts.peach);
+    const aboutSpan = about.end - about.y;
+    const aboutDrift = Math.min(w * 0.03, 35);
+    add([
+      bend(left - aboutDrift, about.y + aboutSpan * 0.55, 0, aboutSpan * 0.17),
+      bend(left, about.end, 0, 32),
+    ].join(" "), about.end);
+    returnToLeft(education.y);
+    ring(left, education.y, opts.peach);
+    const schools = all(".education .paper").map((el) => position(el).t + 30);
+    const ex = parts[2].offsetLeft;
+    for (const [i, y] of schools.entries()) {
+      add(bend(ex, y, 0, 32), y);
+      ring(ex, y, i ? opts.blue : opts.peach, 5.1);
+    }
+    add(bend(left, education.end, 0, 32), education.end);
+    returnToLeft(records[3].y);
     ring(left, records[3].y, opts.blue);
     let side = left;
     for (let i = 3; i < records.length; i++) {
-      const curr = records[i],
-        next = records[i + 1],
-        isLeft = side === left,
-        sign = isLeft ? -1 : 1;
-      const end = curr.end,
-        span = end - curr.y;
-      add(
-        curve(
-          side + sign * w * 0.059,
-          curr.y + span * 0.31,
-          side - sign * w * 0.036,
-          end - span * 0.25,
-          side,
-          end,
-        ),
-        end,
-      );
+      const curr = records[i];
+      const next = records[i + 1];
+      const direction = side === left ? -1 : 1;
+      const span = curr.end - curr.y;
+      const drift = Math.min(w * 0.033, 38) * direction;
+      add([
+        bend(side + drift, curr.y + span * 0.45, 0, span * 0.15),
+        bend(side, curr.end, 0, 32),
+      ].join(" "), curr.end);
       if (!next) break;
       if (i === 3 || i === 7) {
-        const target = isLeft ? right : left,
-          cy = (end + next.y) * 0.5 - 8;
-        const cx = w * 0.5,
-          r = (isLeft ? 1 : -1) * Math.min(24, w * 0.035);
-        add(
-          curve(side, end + 44, cx - r * 0.4, cy + 34, cx + r * 0.76, cy + 7) +
-            " " +
-            curve(
-              cx + r * 2.1,
-              cy - 25,
-              cx - r * 2.1,
-              cy - 25,
-              cx - r * 0.76,
-              cy + 7,
-            ) +
-            " " +
-            curve(cx + r * 0.4, cy + 34, target, cy - 10, target, next.y),
-          next.y,
-        );
-        side = target;
+        side = side === left ? right : left;
+        crossTo(side, next.y);
       } else {
-        add(
-          curve(
-            side + sign * w * 0.054,
-            end + 55,
-            side - sign * w * 0.06,
-            next.y - 52,
-            side,
-            next.y,
-          ),
-          next.y,
-        );
+        add(bend(side, next.y, 0, 32), next.y);
       }
       ring(side, next.y, i % 2 ? opts.peach : opts.blue);
     }
-    const last = records.at(-1).end;
     const finalDot = position(q(".home-neuron"));
-    add(
-      curve(side, last + 50, w * 0.28, finalDot.y, finalDot.x, finalDot.y),
-      finalDot.y,
-    );
+    const turn = Math.min(w * 0.1, 70);
+    add([
+      bend(side + turn, finalDot.y - 8, turn * 0.6, 7),
+      bend(finalDot.x, finalDot.y, Math.min(w * 0.13, 130), 0),
+    ].join(" "), finalDot.y);
     base.setAttribute("d", d);
     // Keep the tip in view as the first and last sections enter the viewport.
     const travel = stages.at(-1).y - origin.y;
